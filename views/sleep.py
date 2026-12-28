@@ -1,0 +1,83 @@
+import streamlit as st
+from services.weekly_ui import show_weekly_challenge
+from services.sleep import get_daily_sleep_activity, get_daily_sleep_tip
+from services.database import get_completed_challenges, complete_challenge
+from services.tulpa import set_tulpa_mood, show_tulpa
+from services.ai import get_sleep_advice
+from services.inspiration_chat import show_inspiration_chat
+
+
+st.header("Sen i odpoczynek")
+
+activity = get_daily_sleep_activity()
+tip = get_daily_sleep_tip()
+completed = get_completed_challenges()
+
+
+# ZAKŁADKI
+
+tab_daily, tab_support, tab_weekly = st.tabs([
+    "🌙 Sen i regeneracja",
+    "✨ Wsparcie Tulpy",
+    "🏆 Wyzwanie tygodniowe"
+])
+
+
+# ZAKŁADKA 1 – SEN I REGENERACJA
+
+with tab_daily:
+
+    left, right = st.columns(2)
+
+    with left:
+        st.markdown("#### Wieczorna inspiracja")
+
+        with st.container(height=460, border=False, key="panel_sleep"):
+            st.markdown(f'**{activity["title"]}**')
+            st.write(activity["description"])
+            st.caption("🐾 +10 XP")
+
+            if "sleep_daily" in completed:
+                st.success("Wykonano")
+            else:
+                if st.button("Oznacz jako wykonane"):
+                    complete_challenge("sleep_daily", 10)
+                    set_tulpa_mood("sleeping")
+                    st.rerun()
+
+            st.divider()
+
+            st.markdown("#### Czy wiesz, że...?")
+            st.write(tip)
+
+            st.markdown(
+                "[Źródło – CDC](https://www.cdc.gov/sleep/about/)"
+            )
+
+    with right:
+        st.markdown("#### Chwila dla siebie")
+
+        with st.container(height=460, border=False, key="panel_rest"):
+            # Na tym ekranie Tulpa zawsze odpoczywa.
+            show_tulpa(width=320, mood="sleeping")
+
+            st.info(
+                "Pamiętaj, że odpoczynek jest ważną "
+                "częścią dbania o siebie."
+            )
+
+
+# ZAKŁADKA 2 – WSPARCIE TULPY
+with tab_support:
+    show_inspiration_chat(
+        section="sleep",
+        title="Zadbaj o odpoczynek z Tulpą",
+        question="Co utrudnia Ci sen lub odpoczynek?",
+        placeholder="Np. Mam trudności z wyciszeniem...",
+        advisor=get_sleep_advice
+    )
+
+
+# WYZWANIE TYGODNIOWE
+with tab_weekly:
+    show_weekly_challenge("sleep")
