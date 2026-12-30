@@ -9,11 +9,39 @@ from services.energy import show_energy
 from services.auth import require_login, logout
 
 
+import base64
+from pathlib import Path
+from io import BytesIO
+from PIL import Image
+
+
+
 st.set_page_config(
     page_title="MyTulpa",
     page_icon="🌿",
     layout="wide"
 )
+
+
+
+
+@st.cache_data(show_spinner=False)
+def get_background():
+    path = Path(__file__).parent / "assets/background.png"
+
+    with Image.open(path) as image:
+        image.thumbnail((1600, 900))
+
+        with BytesIO() as buffer:
+            image.convert("RGB").save(
+                buffer, format="WEBP", quality=85
+            )
+
+            return "data:image/webp;base64," + base64.b64encode(
+                buffer.getvalue()
+            ).decode("ascii")
+
+
 
 
 st.html("""
@@ -189,7 +217,9 @@ st.html("""
 </style>
 
 
-""")
+""".replace("/app/static/background.png", get_background()))
+
+
 
 user = require_login()
 if st.session_state.get("_profile_ready") != str(user.id):
