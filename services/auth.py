@@ -14,6 +14,47 @@ SESSION_DURATION = 8 * 60 * 60
 MAX_SESSIONS = 256
 
 
+
+_cookie_reader = st.components.v2.component(
+    "mytulpa_cookie_reader",
+    js="""
+    export default function({data, setStateValue}) {
+        const prefix = "mytulpa_session=";
+        const cookie = document.cookie.split(";")
+            .map(item => item.trim())
+            .find(item => item.startsWith(prefix));
+
+        const value = cookie ? cookie.slice(prefix.length) : "";
+
+        if (value !== data.previous) {
+            setStateValue("session_id", value);
+        }
+    }
+    """
+)
+
+
+def load_browser_cookie():
+    if "_browser_session_id" in st.session_state:
+        return
+
+    previous = st.session_state.get("mytulpa_cookie_reader") or {}
+
+    result = _cookie_reader(
+        key="mytulpa_cookie_reader",
+        data={"previous": previous.get("session_id")},
+        on_session_id_change=lambda: None
+    )
+
+    if result.session_id is None:
+        st.stop()
+
+    st.session_state["_browser_session_id"] = (
+        result.session_id if isinstance(result.session_id, str) else ""
+    )
+
+
+
 @st.cache_resource
 def get_session_store():
     # Wspólny rejestr zawiera tylko dane sesji, bez obiektów klientów HTTP.
@@ -54,7 +95,7 @@ def create_browser_session(client):
     _save_tokens(entry, session)
     with lock:
         _drop_expired(sessions, now)
-        sessions.pop(st.context.cookies.get(COOKIE_NAME), None)
+        sessions.pop(st.session_state.get("_browser_session_id"), None)
         while len(sessions) >= MAX_SESSIONS:
             del sessions[next(iter(sessions))]
         sessions[session_id] = entry
@@ -80,7 +121,7 @@ def create_browser_session(client):
 
 
 def restore_browser_session():
-    session_id = st.context.cookies.get(COOKIE_NAME)
+    session_id = st.session_state.get("_browser_session_id")
     if not session_id:
         return None
 
@@ -277,25 +318,33 @@ def show_login():
 
 
 def require_login():
+    load_browser_cookie()
+
     try:
         user = restore_browser_session()
     except Exception as error:
         print("Przywracanie sesji:", type(error).__name__)
-        st.warning("Nie udało się potwierdzić sesji. Odśwież stronę lub zaloguj się ponownie.")
+        st.warning(
+            "Nie udało się potwierdzić sesji. "
+            "Odśwież stronę lub zaloguj się ponownie."
+        )
         user = None
+
     if user:
         return user
 
-    # Usuwamy też rozmowy i dane poprzedniego konta z otwartej karty.
     if "supabase_client" in st.session_state:
+        session_id = st.session_state.get("_browser_session_id")
         st.session_state.clear()
+        st.session_state["_browser_session_id"] = session_id
+
     show_login()
     st.stop()
 
 
 def logout():
     sessions, lock = get_session_store()
-    session_id = st.context.cookies.get(COOKIE_NAME)
+    session_id = st.session_state.get("_browser_session_id")
     with lock:
         entry = sessions.pop(session_id, None)
 
