@@ -5,6 +5,8 @@ from services.ai import get_nutrition_advice
 from services.tulpa import show_tulpa
 
 from services.inspiration_chat import show_inspiration_chat
+from services.favorites_ui import show_favorite_button
+
 
 st.header("Zdrowe odżywianie")
 
@@ -51,6 +53,20 @@ with tab_daily:
 
             st.markdown("**Przygotowanie:**")
             st.write(recipe["preparation"])
+
+            show_favorite_button(
+                category="recipe",
+                title=recipe["title"],
+                content=(
+                        f'Czas: {recipe["time"]}\n\n'
+                        "**Składniki:**\n"
+                        + "\n".join(f"- {item}" for item in recipe["ingredients"])
+                        + "\n\n**Przygotowanie:**\n"
+                        + recipe["preparation"]
+                ),
+                key="favorite_daily_recipe"
+            )
+
 
     with right:
         st.markdown("#### Czy wiesz, że...?")

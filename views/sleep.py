@@ -10,6 +10,9 @@ from services.creative import (
     get_creative_inspiration
 )
 
+from services.favorites_ui import show_favorite_button
+
+
 
 
 st.header("Sen i odpoczynek")
@@ -42,6 +45,13 @@ with tab_daily:
             st.markdown(f'**{activity["title"]}**')
             st.write(activity["description"])
             st.caption("🐾 +10 XP")
+            show_favorite_button(
+                category="sleep",
+                title=activity["title"],
+                content=activity["description"],
+                key="favorite_daily_sleep"
+            )
+
 
             if "sleep_daily" in completed:
                 st.success("Wykonano")
@@ -122,6 +132,12 @@ with tab_creative:
             st.markdown("#### 🌿 Twoja inspiracja")
 
             st.markdown(inspiration)
+            show_favorite_button(
+                category="creative",
+                title=category,
+                content=inspiration,
+                key="favorite_creative"
+            )
 
             if generated_by_ai:
                 st.caption("Inspiracja przygotowana przez AI")

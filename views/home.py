@@ -20,7 +20,7 @@ from services.sleep import get_daily_sleep_activity
 from services.weekly import get_weekly_challenge, get_week_start, remaining_days_label
 from services.ai import generate_daily_challenges
 from services.database import get_user_profile
-
+from services.favorites_ui import show_favorite_button
 
 st.title("MyTulpa")
 
@@ -122,8 +122,8 @@ with right:
             border=False,
             key=f"panel_challenge_{challenge_id}"
         ):
-            description, action = st.columns(
-                [4, 1],
+            description, action, favorite = st.columns(
+                [4, 1.3, 0.6],
                 vertical_alignment="center"
             )
 
@@ -138,6 +138,15 @@ with right:
                         complete_challenge(challenge_id, points)
                         set_tulpa_mood("happy")
                         st.rerun()
+
+            with favorite:
+                show_favorite_button(
+                    category="daily",
+                    title=title,
+                    key=f"favorite_daily_{challenge_id}",
+                    compact=True
+                )
+
 
 
 # ODKRYWAJ Z TULPĄ – aktualne propozycje z istniejących podstron

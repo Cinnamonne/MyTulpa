@@ -3,6 +3,10 @@ from postgrest.exceptions import APIError
 
 from services.auth import get_auth_client
 from services.weekly import get_week_start
+import hashlib
+import json
+
+
 
 
 def _client():
@@ -254,3 +258,62 @@ def save_daily_reflection_question(question):
     }).execute()
 
     return result.data
+
+
+
+
+
+
+# ULUBIONE
+
+def make_favorite_key(title, content=""):
+    data = json.dumps(
+        [title.strip(), content.strip()],
+        ensure_ascii=False
+    )
+
+    return hashlib.sha256(
+        data.encode("utf-8")
+    ).hexdigest()
+
+
+def get_favorites(category=None):
+    query = _client().table("favorites").select("*")
+
+    if category is not None:
+        query = query.eq("category", category)
+
+    result = query.order(
+        "created_at", desc=True
+    ).execute()
+
+    return result.data
+
+
+def add_favorite(category, title, content=""):
+    client = _client()
+    user_id = str(client.auth.get_session().user.id)
+
+    try:
+        client.table("favorites").insert({
+            "user_id": user_id,
+            "category": category,
+            "item_key": make_favorite_key(title, content),
+            "title": title.strip(),
+            "content": content.strip()
+        }).execute()
+
+        return True
+
+    except APIError as error:
+        # Propozycja jest już w ulubionych
+        if error.code == "23505":
+            return False
+
+        raise
+
+
+def delete_favorite(favorite_id):
+    _client().table("favorites").delete().eq(
+        "id", favorite_id
+    ).execute()

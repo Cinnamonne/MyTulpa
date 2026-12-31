@@ -28,7 +28,7 @@ from services.ai import analyze_checkins
 
 
 from services.database import delete_checkin, delete_reflection
-
+from services.favorites_ui import show_favorite_button
 
 st.header("Spokój wewnętrzny i nastawienie")
 
@@ -81,6 +81,12 @@ with tab_daily:
             question = get_daily_reflection()
             source_id = f"mindset:{get_today().isoformat()}"
             existing = get_reflection(source_id)
+
+            show_favorite_button(
+                category="reflection",
+                title=question,
+                key="favorite_daily_reflection"
+            )
 
             with st.form("mindset_reflection_form"):
                 st.write(question)

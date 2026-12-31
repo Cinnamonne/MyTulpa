@@ -36,6 +36,7 @@ _cookie_reader = st.components.v2.component(
 
 def load_browser_cookie():
     if "_browser_session_id" in st.session_state:
+        st.empty()
         return
 
     previous = st.session_state.get("mytulpa_cookie_reader") or {}

@@ -6,7 +6,7 @@ from services.tulpa import show_tulpa, set_tulpa_mood
 from services.ai import get_activity_advice
 from services.inspiration_chat import show_inspiration_chat
 from services.exercise_guides import show_exercise_guide
-
+from services.favorites_ui import show_favorite_button
 
 st.header("Aktywność fizyczna")
 
@@ -47,6 +47,17 @@ with tab_daily:
                 st.info("Pamiętaj, że małe kroki również się liczą.")
 
             st.caption("🐾 +10 XP")
+
+            show_favorite_button(
+                category="activity",
+                title=activity["title"],
+                content=(
+                        activity["description"]
+                        + "\n\n**Alternatywa:**\n"
+                        + activity["alternative"]
+                ),
+                key="favorite_daily_activity"
+            )
 
             if "activity_daily" in completed:
                 st.success("Wykonano")
