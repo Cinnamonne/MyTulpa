@@ -6,7 +6,7 @@ from services.favorites_ui import show_favorites
 
 from services.auth import delete_account, logout
 
-
+from services.privacy import show_privacy_info
 
 
 st.title("Moja Tulpa")
@@ -84,6 +84,7 @@ with tab_favorites:
 with tab_account:
 
     st.subheader("Ustawienia konta")
+    show_privacy_info()
 
     with st.container(key="panel_delete_account"):
 

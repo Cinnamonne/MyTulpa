@@ -7,6 +7,8 @@ import time
 import streamlit as st
 
 from services.supabase_client import get_supabase_client
+from services.privacy import show_privacy_info
+
 
 
 COOKIE_NAME = "mytulpa_session"
@@ -310,6 +312,7 @@ def _resend_form():
 def show_login():
     _clear_auth_fragment()
     st.title("🌿 MyTulpa")
+    show_privacy_info()
 
     login, signup = st.tabs(["Zaloguj się", "Załóż konto"])
 
