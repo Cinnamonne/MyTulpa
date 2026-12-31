@@ -310,12 +310,170 @@ def _resend_form():
 def show_login():
     _clear_auth_fragment()
     st.title("🌿 MyTulpa")
+
     login, signup = st.tabs(["Zaloguj się", "Załóż konto"])
+
     with login:
         _login_form()
+
     with signup:
         _signup_form()
+
     _resend_form()
+    _reset_password_form()
+
+
+
+
+def _reset_password_form():
+
+    with st.expander("🔑 Nie pamiętasz hasła?"):
+
+        st.write(
+            "Podaj adres e-mail, aby otrzymać kod "
+            "umożliwiający zmianę hasła."
+        )
+
+        # Wysłanie kodu
+        with st.form("password_reset_request"):
+
+            email = st.text_input(
+                "Adres e-mail",
+                key="reset_email"
+            ).strip()
+
+            send = st.form_submit_button("Wyślij kod")
+
+        if send:
+
+            if (
+                email.count("@") != 1
+                or not all(email.split("@"))
+                or any(c.isspace() for c in email)
+            ):
+                st.warning("Wprowadź poprawny adres e-mail.")
+                return
+
+            try:
+                get_supabase_client().auth.reset_password_for_email(email)
+
+            except Exception as error:
+                print("Odzyskiwanie hasła:", type(error).__name__)
+
+            st.session_state["password_reset_email"] = email
+
+            st.info(
+                "Jeśli konto istnieje, otrzymasz kod. "
+                "Sprawdź również folder Spam."
+            )
+
+        recovery_email = st.session_state.get("password_reset_email")
+
+        if not recovery_email:
+            return
+
+        st.divider()
+
+        # Weryfikacja kodu i ustawienie nowego hasła
+        with st.form("password_reset_confirm", clear_on_submit=True):
+
+            st.caption(f"Odzyskiwanie konta: {recovery_email}")
+
+            token = st.text_input(
+                "Kod z wiadomości e-mail",
+                max_chars=10,
+                type="password"
+            ).strip()
+
+            password = st.text_input(
+                "Nowe hasło (minimum 8 znaków)",
+                type="password"
+            )
+
+            repeated = st.text_input(
+                "Powtórz nowe hasło",
+                type="password"
+            )
+
+            submitted = st.form_submit_button("Zmień hasło")
+
+        if not submitted:
+            return
+
+        if not 6 <= len(token) <= 10 or not token.isascii() or not token.isdigit():
+            st.warning("Wprowadź poprawny kod z wiadomości e-mail.")
+            return
+
+        if len(password) < 8:
+            st.warning("Hasło powinno mieć co najmniej 8 znaków.")
+            return
+
+        if password != repeated:
+            st.warning("Hasła muszą być identyczne.")
+            return
+
+        try:
+            client = get_supabase_client()
+
+            result = client.auth.verify_otp({
+                "email": recovery_email,
+                "token": token,
+                "type": "recovery"
+            })
+
+            if result.session is None or result.user is None:
+                raise RuntimeError("Brak sesji odzyskiwania.")
+
+        except Exception as error:
+            print("Weryfikacja kodu:", type(error).__name__)
+            st.error("Kod jest nieprawidłowy, wygasł lub wystąpił błąd połączenia.")
+            return
+
+        try:
+            client.auth.update_user({
+                "password": password
+            })
+
+        except Exception as error:
+            print("Zmiana hasła:", type(error).__name__)
+
+            try:
+                client.auth.sign_out({"scope": "local"})
+            except Exception:
+                pass
+
+            st.error(
+                "Nie udało się zmienić hasła. "
+                "Wybierz silniejsze hasło i wyślij nowy kod."
+            )
+            return
+
+        # Zakończenie wcześniejszych sesji MyTulpy
+        user_id = str(result.user.id)
+        sessions, lock = get_session_store()
+
+        with lock:
+            for session_id, entry in list(sessions.items()):
+                if entry["user_id"] == user_id:
+                    sessions.pop(session_id, None)
+
+        # Unieważnienie tokenów odświeżania sesji w Supabase
+        try:
+            client.auth.sign_out({"scope": "global"})
+        except Exception as error:
+            print("Zakończenie sesji:", type(error).__name__)
+
+        st.session_state.pop("password_reset_email", None)
+
+        st.success(
+            "Hasło zostało zmienione! "
+            "Możesz zalogować się nowym hasłem."
+        )
+
+
+
+
+
 
 
 def require_login():
