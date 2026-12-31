@@ -5,6 +5,11 @@ from services.database import get_completed_challenges, complete_challenge
 from services.tulpa import set_tulpa_mood, show_tulpa
 from services.ai import get_sleep_advice
 from services.inspiration_chat import show_inspiration_chat
+from services.creative import (
+    CREATIVE_CATEGORIES,
+    get_creative_inspiration
+)
+
 
 
 st.header("Sen i odpoczynek")
@@ -16,8 +21,9 @@ completed = get_completed_challenges()
 
 # ZAKŁADKI
 
-tab_daily, tab_support, tab_weekly = st.tabs([
+tab_daily, tab_creative, tab_support, tab_weekly = st.tabs([
     "🌙 Sen i regeneracja",
+    "🎨 Twórczy odpoczynek",
     "✨ Wsparcie Tulpy",
     "🏆 Wyzwanie tygodniowe"
 ])
@@ -65,6 +71,64 @@ with tab_daily:
                 "Pamiętaj, że odpoczynek jest ważną "
                 "częścią dbania o siebie."
             )
+
+
+
+
+
+# ZAKŁADKA – TWÓRCZY ODPOCZYNEK
+
+with tab_creative:
+
+    st.subheader("Twórczy odpoczynek")
+
+    st.write(
+        "Rozbudź wyobraźnię i znajdź przyjemność "
+        "w kreatywnym spędzaniu czasu."
+    )
+
+    category = st.selectbox(
+        "Na co masz dzisiaj ochotę?",
+        CREATIVE_CATEGORIES,
+        key="creative_category"
+    )
+
+    if "creative_results" not in st.session_state:
+        st.session_state["creative_results"] = {}
+
+    if st.button(
+        "✨ Zainspiruj mnie",
+        key="generate_creative",
+        help="Gemini wykorzysta Twoje zapisane zainteresowania."
+    ):
+        with st.spinner("Tulpa szuka inspiracji..."):
+
+            inspiration, generated_by_ai = get_creative_inspiration(
+                category
+            )
+
+            st.session_state["creative_results"][category] = (
+                inspiration,
+                generated_by_ai
+            )
+
+    result = st.session_state["creative_results"].get(category)
+
+    if result:
+        inspiration, generated_by_ai = result
+
+        with st.container(key="panel_creative_inspiration"):
+
+            st.markdown("#### 🌿 Twoja inspiracja")
+
+            st.markdown(inspiration)
+
+            if generated_by_ai:
+                st.caption("Inspiracja przygotowana przez AI")
+            else:
+                st.caption("Inspiracja z gotowej listy")
+
+
 
 
 # ZAKŁADKA 2 – WSPARCIE TULPY
