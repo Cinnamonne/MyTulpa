@@ -529,3 +529,52 @@ def logout():
         unsafe_allow_javascript=True,
     )
     st.stop()
+
+
+
+
+
+def delete_account(password):
+
+    current_user = get_auth_client().auth.get_user().user
+
+    if not current_user or not current_user.email:
+        raise RuntimeError("Brak zalogowanego użytkownika.")
+
+    user_id = str(current_user.id)
+
+    # Ponowne uwierzytelnienie na osobnym kliencie
+    client = get_supabase_client()
+
+    try:
+        result = client.auth.sign_in_with_password({
+            "email": current_user.email,
+            "password": password
+        })
+
+        if (
+            result.session is None
+            or result.user is None
+            or str(result.user.id) != user_id
+        ):
+            raise RuntimeError("Nie udało się potwierdzić tożsamości.")
+
+        deleted = client.rpc("delete_own_account").execute().data
+
+        if deleted is not True:
+            raise RuntimeError("Nie potwierdzono usunięcia konta.")
+
+    except Exception:
+        try:
+            client.auth.sign_out({"scope": "local"})
+        except Exception:
+            pass
+        raise
+
+    # Usunięcie sesji użytkownika z pamięci aplikacji
+    sessions, lock = get_session_store()
+
+    with lock:
+        for session_id, entry in list(sessions.items()):
+            if entry["user_id"] == user_id:
+                sessions.pop(session_id, None)

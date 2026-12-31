@@ -4,12 +4,16 @@ from services.tulpa import show_tulpa, get_bond_name
 from services.database import update_tulpa_name
 from services.favorites_ui import show_favorites
 
+from services.auth import delete_account, logout
+
+
 
 
 st.title("Moja Tulpa")
-tab_profile, tab_favorites = st.tabs([
+tab_profile, tab_favorites, tab_account = st.tabs([
     "🐾 Profil Tulpy",
-    "⭐ Ulubione"
+    "⭐ Ulubione",
+    "⚙️ Konto"
 ])
 
 with tab_profile:
@@ -73,3 +77,59 @@ with tab_profile:
 
 with tab_favorites:
     show_favorites()
+
+
+
+
+with tab_account:
+
+    st.subheader("Ustawienia konta")
+
+    with st.container(key="panel_delete_account"):
+
+        st.markdown("#### Usunięcie konta")
+
+        st.warning(
+            "Usunięcie konta jest nieodwracalne. "
+            "Utracisz swoją Tulpę, punkty doświadczenia, "
+            "dzienniki, ulubione i pozostałe zapisane dane."
+        )
+
+        with st.form("delete_account_form", clear_on_submit=True):
+
+            password = st.text_input(
+                "Potwierdź swoje hasło",
+                type="password"
+            )
+
+            confirmed = st.checkbox(
+                "Rozumiem konsekwencje i chcę usunąć konto."
+            )
+
+            submitted = st.form_submit_button(
+                "Usuń konto na zawsze"
+            )
+
+        if submitted:
+
+            if not confirmed:
+                st.warning("Potwierdź swoją decyzję.")
+
+            elif not password:
+                st.warning("Wprowadź hasło.")
+
+            else:
+                try:
+                    delete_account(password)
+
+                except Exception as error:
+                    print("Usuwanie konta:", type(error).__name__)
+
+                    st.error(
+                        "Nie udało się potwierdzić usunięcia konta. "
+                        "Sprawdź hasło i połączenie."
+                    )
+
+                else:
+                    st.success("Konto zostało usunięte.")
+                    logout()
